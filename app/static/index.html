@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Ingestion System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+        
+        .upload-area.dragover {
+            background: #f0f0ff;
+            border-color: #764ba2;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.processing {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .file-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            text-align: left;
+        }
+        
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .results h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .results pre {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 PDF Ingestion System</h1>
+        <p class="subtitle">Upload and parse PDF documents</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <p>Click to select or drag and drop a PDF file here</p>
+            <p style="font-size: 12px; color: #666; margin-top: 5px;">Maximum file size: 500MB</p>
+            <input type="file" id="fileInput" accept=".pdf">
+        </div>
+        
+        <div id="fileInfo" class="file-info" style="display: none;"></div>
+        
+        <button id="uploadBtn" style="display: none;">Upload and Process</button>
+        
+        <div id="status" class="status"></div>
+        
+        <div class="progress-bar" id="progressBarContainer" style="display: none;">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <div id="results" class="results"></div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const status = document.getElementById('status');
+        const progressBarContainer = document.getElementById('progressBarContainer');
+        const progressFill = document.getElementById('progressFill');
+        const results = document.getElementById('results');
+        
+        let selectedFile = null;
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+        
+        function handleFileSelect(file) {
+            if (!file.name.endsWith('.pdf')) {
+                showStatus('Only PDF files are supported', 'error');
+                return;
+            }
+            
+            selectedFile = file;
+            fileInfo.innerHTML = `
+                <strong>Selected file:</strong> ${file.name}<br>
+                <strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB
+            `;
+            fileInfo.style.display = 'block';
+            uploadBtn.style.display = 'block';
+            results.style.display = 'none';
+        }
+        
+        uploadBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            uploadBtn.disabled = true;
+            showStatus('Uploading...', 'processing');
+            progressBarContainer.style.display = 'block';
+            progressFill.style.width = '10%';
+            
+            try {
+                const response = await fetch('/api/v1/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Upload failed: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                showStatus('Upload successful! Processing document...', 'success');
+                progressFill.style.width = '30%';
+                
+                checkJobStatus(data.job_id, data.document_id);
+                
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+                uploadBtn.disabled = false;
+                progressBarContainer.style.display = 'none';
+            }
+        });
+        
+        async function checkJobStatus(jobId, documentId) {
+            const interval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/v1/status/${jobId}`);
+                    const data = await response.json();
+                    
+                    progressFill.style.width = `${data.progress}%`;
+                    
+                    if (data.status === 'completed') {
+                        clearInterval(interval);
+                        showStatus('Processing completed!', 'success');
+                        progressFill.style.width = '100%';
+                        uploadBtn.disabled = false;
+                        fetchResults(documentId);
+                    } else if (data.status === 'failed') {
+                        clearInterval(interval);
+                        showStatus(`Processing failed: ${data.error_message}`, 'error');
+                        uploadBtn.disabled = false;
+                        progressBarContainer.style.display = 'none';
+                    } else {
+                        showStatus(`Processing... (${data.progress}%)`, 'processing');
+                    }
+                } catch (error) {
+                    clearInterval(interval);
+                    showStatus(`Error checking status: ${error.message}`, 'error');
+                    uploadBtn.disabled = false;
+                }
+            }, 2000);
+        }
+        
+        async function fetchResults(documentId) {
+            try {
+                const response = await fetch(`/api/v1/results/${documentId}`);
+                const data = await response.json();
+                
+                results.innerHTML = `
+                    <h3>Processing Results</h3>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+                results.style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching results:', error);
+            }
+        }
+        
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
