@@ -209,6 +209,8 @@ class DocumentRepository:
     
     async def store_extracted_content(self, doc_id: UUID, content_type: str, 
                                      content_data: Dict[str, Any]) -> UUID:
+        import json
+        
         if 'image_data' in content_data:
             from uuid import uuid4
             content_id = uuid4()
@@ -217,6 +219,10 @@ class DocumentRepository:
             
             content_data['storage_path'] = file_path
             del content_data['image_data']
+        
+        # Convert metadata dict to JSON string for JSONB column
+        if 'metadata' in content_data and isinstance(content_data['metadata'], dict):
+            content_data['metadata'] = json.dumps(content_data['metadata'])
         
         content_data['document_id'] = doc_id
         content_data['extraction_type'] = content_type
