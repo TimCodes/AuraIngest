@@ -1,0 +1,64 @@
+System Design Overview
+Architecture Pattern: Pipeline Architecture with Repository Pattern
+I'm proposing a pipeline architecture combined with the repository pattern for data persistence. This approach provides:
+
+Clear separation of concerns
+Easy testing and maintenance
+Scalability for processing large volumes of documents
+Flexibility to add new file types
+
+Core Design Patterns
+
+Factory Pattern - For creating appropriate parsers based on file type
+Strategy Pattern - For implementing different parsing strategies
+Chain of Responsibility - For preprocessing pipeline steps
+Repository Pattern - For data storage abstraction
+Observer Pattern - For progress tracking and notifications
+
+Technology Stack
+Primary Technologies
+
+Python 3.11+ - Core language
+FastAPI - REST API framework for async processing
+Celery + Redis - Distributed task queue for async processing
+PostgreSQL - Primary database for metadata
+MinIO/S3 - Object storage for raw files and processed outputs
+Docker - Containerization for all services
+
+Processing Libraries
+
+PyPDF2/pdfplumber - PDF text extraction
+python-docx - DOCX parsing
+OpenCV (cv2) - Video/image processing
+Pillow - Image manipulation
+pytesseract - OCR capabilities
+numpy - Numerical operations for image processing
+
+System Architecture DiagramData Ingestion & Preprocessing ArchitectureImage Data Storage Design
+Storage Strategy
+1. PostgreSQL Database SchemaPostgreSQL Database Schema for Data IngestionCode -- Database: aura_trading_system
+
+-- Enum types
+CREATE TYPE document_type AS ENUM ('pdf', 'docx', 'txt', 'video', 'image');
+CREATE TYPE processing_status AS ENUM ('queued', 'processing', 'completed', 'failed', 'partial');
+CREATE TYPE extraction_type 2. MinIO/S3 Storage Structure
+aura-trading/
+├── raw-documents/
+│   ├── pdf/
+│   │   └── {year}/{month}/{day}/{document_id}/
+│   ├── docx/
+│   │   └── {year}/{month}/{day}/{document_id}/
+│   └── video/
+│       └── {year}/{month}/{day}/{document_id}/
+├── extracted-content/
+│   ├── text/
+│   │   └── {document_id}/content.json
+│   ├── images/
+│   │   └── {document_id}/
+│   │       ├── charts/
+│   │       └── frames/
+│   └── ocr/
+│       └── {document_id}/ocr_results.json
+└── processed-charts/
+    └── {document_id}/
+        └── chart_{n}.png
