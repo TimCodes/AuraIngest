@@ -2,6 +2,7 @@ import logging
 from typing import Dict, Any
 from uuid import UUID
 import asyncio
+import os
 
 from app.parsers.factory import ParserFactory
 from app.preprocessing.pipeline import PreprocessingPipeline
@@ -9,9 +10,15 @@ from app.storage.repositories import DocumentRepository
 
 logger = logging.getLogger(__name__)
 
-async def process_document(document_id: UUID, file_path: str, doc_repo: DocumentRepository) -> Dict[str, Any]:
+async def process_document(job_id: UUID, file_path: str, doc_repo: DocumentRepository) -> Dict[str, Any]:
     try:
-        await doc_repo.update_job_status(document_id, 'processing', progress=10)
+        job = await doc_repo.get_job(job_id)
+        if not job:
+            raise ValueError(f"Job {job_id} not found")
+        
+        document_id = job['document_id']
+        
+        await doc_repo.update_job_status(job_id, 'processing', progress=10)
         
         parser = ParserFactory.create_parser(file_path)
         if not parser:
@@ -21,7 +28,7 @@ async def process_document(document_id: UUID, file_path: str, doc_repo: Document
         images = parser.extract_images()
         metadata = parser.get_metadata()
         
-        await doc_repo.update_job_status(document_id, 'processing', progress=40)
+        await doc_repo.update_job_status(job_id, 'processing', progress=40)
         
         pipeline_data = {
             'text': text_content,
@@ -33,11 +40,11 @@ async def process_document(document_id: UUID, file_path: str, doc_repo: Document
         pipeline = PreprocessingPipeline().build_default_pipeline()
         processed_data = pipeline.process(pipeline_data)
         
-        await doc_repo.update_job_status(document_id, 'processing', progress=70)
+        await doc_repo.update_job_status(job_id, 'processing', progress=70)
         
         results = await _store_processing_results(doc_repo, document_id, processed_data)
         
-        await doc_repo.update_job_status(document_id, 'completed', progress=100)
+        await doc_repo.update_job_status(job_id, 'completed', progress=100)
         
         await doc_repo.cache.cache_processing_result(str(document_id), results)
         
@@ -50,13 +57,21 @@ async def process_document(document_id: UUID, file_path: str, doc_repo: Document
         }
     
     except Exception as e:
-        logger.error(f"Document processing failed for {document_id}: {e}")
+        logger.error(f"Document processing failed for job {job_id}: {e}")
         await doc_repo.update_job_status(
-            document_id, 
+            job_id, 
             'failed', 
             error_message=str(e)
         )
         raise
+    
+    finally:
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+                logger.info(f"Cleaned up temporary file: {file_path}")
+            except Exception as e:
+                logger.warning(f"Failed to remove temporary file {file_path}: {e}")
 
 async def _store_processing_results(doc_repo: DocumentRepository, 
                                    doc_id: UUID, 

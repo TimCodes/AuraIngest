@@ -1,5 +1,8 @@
 -- Database schema for PDF Ingestion System
 
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- Enum types
 CREATE TYPE document_type AS ENUM ('pdf', 'docx', 'txt', 'video', 'image');
 CREATE TYPE processing_status AS ENUM ('queued', 'processing', 'completed', 'failed', 'partial');
