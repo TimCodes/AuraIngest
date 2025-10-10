@@ -63,7 +63,7 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 ## Features Implemented
 ✅ PostgreSQL database schema with documents, processing_jobs, and extracted_content tables
 ✅ Repository pattern for database and file storage operations
-✅ PDF parser with text and image extraction using PyPDF2, pdfplumber, and PyMuPDF
+✅ PDF parser with text and image extraction using Docling (modern ML-powered document understanding)
 ✅ Text cleaning preprocessing pipeline
 ✅ Async document processing with progress tracking
 ✅ FastAPI REST API with upload, status, and results endpoints
@@ -73,14 +73,22 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 - **FastAPI**: Web framework
 - **PostgreSQL**: Database
 - **AsyncPG**: Async PostgreSQL client
-- **PyPDF2, pdfplumber, PyMuPDF**: PDF parsing
+- **Docling**: Advanced PDF parsing with ML-powered document understanding
 - **Pillow**: Image processing
 - **Uvicorn**: ASGI server
 
+## Recent Changes
+- **2025-10-10**: Refactored PDF parsing to use Docling library
+  - Replaced PyPDF2, pdfplumber, and PyMuPDF with unified Docling library
+  - Improved text extraction with ML-powered document understanding
+  - Enhanced image extraction using Docling's picture detection
+  - Better handling of complex PDF layouts and structures
+
 ## Future Enhancements
-- Add chart detection using OpenCV
-- Implement OCR with pytesseract
-- Add support for DOCX and video files
+- Leverage Docling's VLM pipeline for visual language model capabilities
+- Add table extraction using Docling's table detection
+- Implement OCR with Docling's EasyOCR integration
+- Add support for DOCX, PowerPoint, and other formats (Docling supports multiple formats)
 - Implement Celery for distributed processing
 - Add Redis for proper caching and job queue
 - Integrate Replit Object Storage for scalable file storage
