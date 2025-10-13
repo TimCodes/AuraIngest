@@ -84,7 +84,11 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 ✅ RAG-ready document storage with chunks and embeddings
 ✅ Semantic search API with cosine similarity matching
 ✅ FastAPI REST API with upload, processing, chunking, and search endpoints
-✅ Simple test UI for uploading and tracking PDF processing
+✅ Complete test UI for RAG pipeline testing:
+  - Upload and process PDF documents
+  - Trigger chunking and embedding generation
+  - Perform semantic search with visual results
+  - Display similarity scores and metadata
 
 ## Technologies Used
 - **FastAPI**: Web framework
