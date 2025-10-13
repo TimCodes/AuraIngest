@@ -356,6 +356,7 @@
             }
             
             selectedFile = file;
+            currentDocumentId = null;
             fileInfo.innerHTML = `
                 <strong>Selected file:</strong> ${file.name}<br>
                 <strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB
@@ -364,6 +365,10 @@
             uploadBtn.style.display = 'block';
             results.style.display = 'none';
             ragSection.style.display = 'none';
+            ragInfo.style.display = 'none';
+            searchSection.style.display = 'none';
+            searchResults.innerHTML = '';
+            status.style.display = 'none';
         }
         
         uploadBtn.addEventListener('click', async () => {
@@ -473,12 +478,12 @@
                     <h3>RAG Pipeline Results</h3>
                     <div style="margin-top: 10px;">
                         <span class="info-badge">📊 ${data.total_chunks} chunks</span>
-                        <span class="info-badge">🤖 Model: ${data.embedding_model}</span>
+                        <span class="info-badge">🤖 ${data.embedding_model}</span>
                         <span class="info-badge">📏 ${data.embedding_dimension}D vectors</span>
                     </div>
                     <div style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 6px;">
-                        <strong>Chunking Strategy:</strong> Docling HybridChunker<br>
-                        <strong>Max Tokens per Chunk:</strong> ${data.max_chunk_tokens}<br>
+                        <strong>Status:</strong> ${data.status}<br>
+                        <strong>Message:</strong> ${data.message}<br>
                         <strong>Document ID:</strong> ${data.document_id}
                     </div>
                 `;
