@@ -323,13 +323,23 @@ class DocumentRepository:
             return result
     
     async def get_chunks_by_document(self, document_id: UUID) -> List[Dict[str, Any]]:
+        import json
+        
         query = "SELECT * FROM document_chunks WHERE document_id = $1 ORDER BY chunk_index"
-        return await self.postgres.query(query, document_id)
+        chunks = await self.postgres.query(query, document_id)
+        
+        for chunk in chunks:
+            if chunk.get('metadata') and isinstance(chunk['metadata'], str):
+                chunk['metadata'] = json.loads(chunk['metadata'])
+        
+        return chunks
     
     async def semantic_search(self, query_embedding: List[float], 
                              embedding_model: str,
                              limit: int = 5,
                              similarity_threshold: float = 0.5) -> List[Dict[str, Any]]:
+        import json
+        
         async with self.postgres.acquire() as conn:
             query = """
                 SELECT 
@@ -349,4 +359,10 @@ class DocumentRepository:
             """
             
             rows = await conn.fetch(query, query_embedding, embedding_model, similarity_threshold, limit)
-            return [dict(row) for row in rows]
+            results = []
+            for row in rows:
+                result = dict(row)
+                if result.get('metadata') and isinstance(result['metadata'], str):
+                    result['metadata'] = json.loads(result['metadata'])
+                results.append(result)
+            return results

@@ -1,9 +1,9 @@
 import hashlib
 from typing import List, Dict, Any
-from docling_core.transforms.chunker import HybridChunker
+from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
 from transformers import AutoTokenizer
-from docling_core.types import Document as DoclingDocument
+from docling_core.types import DoclingDocument
 import logging
 
 logger = logging.getLogger(__name__)
@@ -71,15 +71,11 @@ class ChunkingService:
             raise
     
     def chunk_text(self, text: str) -> List[Dict[str, Any]]:
-        from docling_core.types import Document as DoclingDocument, DoclingComponentType
-        from docling_core.types.doc import TextItem, NodeItem
-        
         doc = DoclingDocument(name="text_document")
         
         paragraphs = [p.strip() for p in text.split('\n\n') if p.strip()]
         
         for para in paragraphs:
-            text_item = TextItem(text=para)
-            doc.add_text(parent=doc.body, text=text_item)
+            doc.add_text(text=para)
         
         return self.chunk_document(doc)

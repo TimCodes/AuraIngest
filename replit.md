@@ -15,6 +15,9 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 │   ├── preprocessing/      # Data preprocessing
 │   │   ├── pipeline.py     # Processing pipeline
 │   │   └── text_cleaner.py # Text cleaning utilities
+│   ├── services/           # RAG services
+│   │   ├── chunking_service.py  # Document chunking with Docling
+│   │   └── embedding_service.py # Vector embeddings with sentence-transformers
 │   ├── storage/            # Data storage layer
 │   │   └── repositories.py # Repository pattern implementation
 │   ├── tasks/              # Background processing
@@ -31,7 +34,7 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 ## Architecture
 
 ### Data Storage Layer
-- **PostgreSQL**: Stores document metadata, processing jobs, and extracted content
+- **PostgreSQL with pgvector**: Stores document metadata, processing jobs, extracted content, and vector embeddings
 - **File Storage**: Local file system for raw documents and extracted images
 - **In-Memory Cache**: Simple caching layer (Redis not required)
 
@@ -44,51 +47,84 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 1. File upload via REST API
 2. Document stored in file system and metadata in PostgreSQL
 3. Background task processes document
-4. PDF text and images extracted
+4. PDF text and images extracted with Docling
 5. Text cleaning and preprocessing
 6. Results stored and cached
+
+### RAG Pipeline
+1. Chunk extracted text using Docling's HybridChunker
+2. Generate embeddings using sentence-transformers
+3. Store chunks and embeddings in PostgreSQL with pgvector
+4. Semantic search using cosine similarity
 
 ## Database Schema
 - `documents`: Stores document metadata
 - `processing_jobs`: Tracks processing job status
 - `extracted_content`: Stores extracted text and image references
+- `document_chunks`: Stores semantic chunks of documents
+- `embeddings`: Stores vector embeddings with pgvector support
 
 ## API Endpoints
 - `POST /api/v1/upload`: Upload PDF for processing
 - `GET /api/v1/status/{job_id}`: Check processing status
 - `GET /api/v1/results/{document_id}`: Get processing results
+- `POST /api/v1/chunk-and-embed/{document_id}`: Chunk and embed document for RAG
+- `GET /api/v1/search`: Semantic search across all documents
 - `GET /api/v1/health`: Health check
 - `GET /`: Test UI
 
 ## Features Implemented
-✅ PostgreSQL database schema with documents, processing_jobs, and extracted_content tables
+✅ PostgreSQL database with pgvector extension for vector similarity search
 ✅ Repository pattern for database and file storage operations
-✅ PDF parser with text and image extraction using Docling (modern ML-powered document understanding)
+✅ PDF parser with text and image extraction using Docling (ML-powered document understanding)
 ✅ Text cleaning preprocessing pipeline
 ✅ Async document processing with progress tracking
-✅ FastAPI REST API with upload, status, and results endpoints
+✅ Semantic chunking using Docling's HybridChunker
+✅ Vector embeddings using sentence-transformers (all-MiniLM-L6-v2)
+✅ RAG-ready document storage with chunks and embeddings
+✅ Semantic search API with cosine similarity matching
+✅ FastAPI REST API with upload, processing, chunking, and search endpoints
 ✅ Simple test UI for uploading and tracking PDF processing
 
 ## Technologies Used
 - **FastAPI**: Web framework
-- **PostgreSQL**: Database
+- **PostgreSQL with pgvector**: Vector database
 - **AsyncPG**: Async PostgreSQL client
-- **Docling**: Advanced PDF parsing with ML-powered document understanding
+- **Docling**: Advanced PDF parsing and semantic chunking
+- **Sentence-Transformers**: Local embeddings generation (all-MiniLM-L6-v2, 384-dim)
 - **Pillow**: Image processing
 - **Uvicorn**: ASGI server
 
 ## Recent Changes
+- **2025-10-13**: Added RAG capabilities with chunking, embeddings, and semantic search
+  - Enabled pgvector extension for vector similarity search
+  - Implemented semantic chunking using Docling's HybridChunker (512 token chunks)
+  - Added vector embeddings using sentence-transformers (all-MiniLM-L6-v2)
+  - Created chunk and embedding storage with PostgreSQL pgvector
+  - Added semantic search endpoint with cosine similarity
+  - New API: POST /api/v1/chunk-and-embed/{document_id}
+  - New API: GET /api/v1/search for semantic search
+
 - **2025-10-10**: Refactored PDF parsing to use Docling library
   - Replaced PyPDF2, pdfplumber, and PyMuPDF with unified Docling library
   - Improved text extraction with ML-powered document understanding
   - Enhanced image extraction using Docling's picture detection
   - Better handling of complex PDF layouts and structures
 
+## RAG Workflow Example
+1. Upload PDF: `POST /api/v1/upload`
+2. Process document: Background task extracts text and images
+3. Chunk and embed: `POST /api/v1/chunk-and-embed/{document_id}`
+4. Search: `GET /api/v1/search?query=your question&limit=5`
+
 ## Future Enhancements
+- Add LLM integration for complete RAG pipeline (question answering)
+- Implement hybrid search (vector + keyword matching)
+- Add re-ranking for better search results
 - Leverage Docling's VLM pipeline for visual language model capabilities
 - Add table extraction using Docling's table detection
 - Implement OCR with Docling's EasyOCR integration
-- Add support for DOCX, PowerPoint, and other formats (Docling supports multiple formats)
+- Add support for DOCX, PowerPoint, and other formats
 - Implement Celery for distributed processing
 - Add Redis for proper caching and job queue
 - Integrate Replit Object Storage for scalable file storage
