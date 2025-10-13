@@ -25,7 +25,7 @@
             background: white;
             border-radius: 20px;
             padding: 40px;
-            max-width: 600px;
+            max-width: 800px;
             width: 100%;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         }
@@ -34,6 +34,15 @@
             color: #333;
             margin-bottom: 10px;
             font-size: 28px;
+        }
+        
+        h2 {
+            color: #667eea;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
         }
         
         .subtitle {
@@ -83,7 +92,7 @@
             margin-top: 10px;
         }
         
-        button:hover {
+        button:hover:not(:disabled) {
             transform: translateY(-2px);
         }
         
@@ -160,13 +169,100 @@
             border-radius: 6px;
             overflow-x: auto;
             font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .rag-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0f4ff;
+            border-radius: 12px;
+            display: none;
+        }
+        
+        .rag-info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .search-section {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .search-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .search-btn {
+            width: auto;
+            margin-top: 0;
+            padding: 12px 24px;
+        }
+        
+        .search-results {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .search-result-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .similarity-score {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .result-meta {
+            color: #666;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        
+        .section-divider {
+            border-top: 2px solid #e0e0e0;
+            margin: 30px 0;
+        }
+        
+        .info-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-top: 5px;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>📄 PDF Ingestion System</h1>
-        <p class="subtitle">Upload and parse PDF documents</p>
+        <h1>📄 PDF RAG System</h1>
+        <p class="subtitle">Upload, parse, chunk, embed, and search PDF documents</p>
         
         <div class="upload-area" id="uploadArea">
             <div class="upload-icon">📁</div>
@@ -186,6 +282,25 @@
         </div>
         
         <div id="results" class="results"></div>
+        
+        <div id="ragSection" class="rag-section">
+            <h2>🧠 RAG Pipeline</h2>
+            <p style="margin-bottom: 15px;">Chunk the document and generate embeddings for semantic search</p>
+            <button id="chunkEmbedBtn">Chunk & Embed Document</button>
+            <div id="ragInfo" class="rag-info" style="display: none;"></div>
+        </div>
+        
+        <div class="section-divider"></div>
+        
+        <div id="searchSection" class="search-section">
+            <h2>🔍 Semantic Search</h2>
+            <p style="margin-bottom: 15px;">Search across all embedded documents using natural language</p>
+            <div class="search-input-group">
+                <input type="text" id="searchInput" class="search-input" placeholder="Enter your search query..." />
+                <button id="searchBtn" class="search-btn">Search</button>
+            </div>
+            <div id="searchResults" class="search-results"></div>
+        </div>
     </div>
     
     <script>
@@ -197,8 +312,16 @@
         const progressBarContainer = document.getElementById('progressBarContainer');
         const progressFill = document.getElementById('progressFill');
         const results = document.getElementById('results');
+        const ragSection = document.getElementById('ragSection');
+        const chunkEmbedBtn = document.getElementById('chunkEmbedBtn');
+        const ragInfo = document.getElementById('ragInfo');
+        const searchSection = document.getElementById('searchSection');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchResults = document.getElementById('searchResults');
         
         let selectedFile = null;
+        let currentDocumentId = null;
         
         uploadArea.addEventListener('click', () => fileInput.click());
         
@@ -240,6 +363,7 @@
             fileInfo.style.display = 'block';
             uploadBtn.style.display = 'block';
             results.style.display = 'none';
+            ragSection.style.display = 'none';
         }
         
         uploadBtn.addEventListener('click', async () => {
@@ -264,6 +388,7 @@
                 }
                 
                 const data = await response.json();
+                currentDocumentId = data.document_id;
                 showStatus('Upload successful! Processing document...', 'success');
                 progressFill.style.width = '30%';
                 
@@ -290,6 +415,7 @@
                         progressFill.style.width = '100%';
                         uploadBtn.disabled = false;
                         fetchResults(documentId);
+                        ragSection.style.display = 'block';
                     } else if (data.status === 'failed') {
                         clearInterval(interval);
                         showStatus(`Processing failed: ${data.error_message}`, 'error');
@@ -318,6 +444,105 @@
                 results.style.display = 'block';
             } catch (error) {
                 console.error('Error fetching results:', error);
+            }
+        }
+        
+        chunkEmbedBtn.addEventListener('click', async () => {
+            if (!currentDocumentId) {
+                showStatus('No document available for chunking', 'error');
+                return;
+            }
+            
+            chunkEmbedBtn.disabled = true;
+            showStatus('Chunking and embedding document...', 'processing');
+            
+            try {
+                const response = await fetch(`/api/v1/chunk-and-embed/${currentDocumentId}`, {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Chunking failed');
+                }
+                
+                const data = await response.json();
+                showStatus('Chunking and embedding completed!', 'success');
+                
+                ragInfo.innerHTML = `
+                    <h3>RAG Pipeline Results</h3>
+                    <div style="margin-top: 10px;">
+                        <span class="info-badge">📊 ${data.total_chunks} chunks</span>
+                        <span class="info-badge">🤖 Model: ${data.embedding_model}</span>
+                        <span class="info-badge">📏 ${data.embedding_dimension}D vectors</span>
+                    </div>
+                    <div style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 6px;">
+                        <strong>Chunking Strategy:</strong> Docling HybridChunker<br>
+                        <strong>Max Tokens per Chunk:</strong> ${data.max_chunk_tokens}<br>
+                        <strong>Document ID:</strong> ${data.document_id}
+                    </div>
+                `;
+                ragInfo.style.display = 'block';
+                searchSection.style.display = 'block';
+                
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+            } finally {
+                chunkEmbedBtn.disabled = false;
+            }
+        });
+        
+        searchBtn.addEventListener('click', performSearch);
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+        
+        async function performSearch() {
+            const query = searchInput.value.trim();
+            if (!query) {
+                showStatus('Please enter a search query', 'error');
+                return;
+            }
+            
+            searchBtn.disabled = true;
+            showStatus('Searching...', 'processing');
+            
+            try {
+                const response = await fetch(`/api/v1/search?query=${encodeURIComponent(query)}&limit=5`);
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Search failed');
+                }
+                
+                const data = await response.json();
+                showStatus(`Found ${data.results.length} results`, 'success');
+                
+                if (data.results.length === 0) {
+                    searchResults.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No results found. Try a different query.</p>';
+                } else {
+                    searchResults.innerHTML = data.results.map(result => `
+                        <div class="search-result-item">
+                            <div>
+                                <span class="similarity-score">Score: ${(result.similarity_score * 100).toFixed(1)}%</span>
+                            </div>
+                            <p style="margin-top: 10px; line-height: 1.6;">${result.content}</p>
+                            <div class="result-meta">
+                                📄 Document: ${result.document_id}<br>
+                                📍 Pages: ${result.start_page}${result.end_page !== result.start_page ? '-' + result.end_page : ''}<br>
+                                🔗 Chunk: ${result.chunk_id}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                
+            } catch (error) {
+                showStatus(`Search error: ${error.message}`, 'error');
+                searchResults.innerHTML = '';
+            } finally {
+                searchBtn.disabled = false;
             }
         }
         
