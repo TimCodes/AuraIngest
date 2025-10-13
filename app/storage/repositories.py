@@ -276,3 +276,77 @@ class DocumentRepository:
     
     async def get_job(self, job_id: UUID) -> Optional[Dict[str, Any]]:
         return await self.postgres.get("processing_jobs", job_id)
+    
+    async def store_chunk(self, document_id: UUID, chunk_data: Dict[str, Any]) -> UUID:
+        from uuid import uuid4
+        import json
+        
+        chunk_id = uuid4()
+        
+        # Convert metadata dict to JSON string for JSONB column
+        if 'metadata' in chunk_data and isinstance(chunk_data['metadata'], dict):
+            chunk_data['metadata'] = json.dumps(chunk_data['metadata'])
+        
+        chunk_data['id'] = chunk_id
+        chunk_data['document_id'] = document_id
+        
+        await self.postgres.create("document_chunks", chunk_data)
+        return chunk_id
+    
+    async def store_embedding(self, chunk_id: UUID, embedding_model: str, 
+                             embedding_vector: List[float], metadata: Dict[str, Any] = None) -> UUID:
+        from uuid import uuid4
+        import json
+        
+        async with self.postgres.acquire() as conn:
+            await conn.execute("SET enable_seqscan = OFF;")
+            
+            embedding_data = {
+                "id": uuid4(),
+                "chunk_id": chunk_id,
+                "embedding_model": embedding_model,
+                "embedding": embedding_vector,
+                "metadata": json.dumps(metadata or {})
+            }
+            
+            columns = list(embedding_data.keys())
+            values = list(embedding_data.values())
+            placeholders = [f"${i+1}" for i in range(len(values))]
+            
+            query = f"""
+                INSERT INTO embeddings ({', '.join(columns)})
+                VALUES ({', '.join(placeholders)})
+                RETURNING id
+            """
+            
+            result = await conn.fetchval(query, *values)
+            return result
+    
+    async def get_chunks_by_document(self, document_id: UUID) -> List[Dict[str, Any]]:
+        query = "SELECT * FROM document_chunks WHERE document_id = $1 ORDER BY chunk_index"
+        return await self.postgres.query(query, document_id)
+    
+    async def semantic_search(self, query_embedding: List[float], 
+                             embedding_model: str,
+                             limit: int = 5,
+                             similarity_threshold: float = 0.5) -> List[Dict[str, Any]]:
+        async with self.postgres.acquire() as conn:
+            query = """
+                SELECT 
+                    e.chunk_id,
+                    c.document_id,
+                    c.content,
+                    c.start_page,
+                    c.end_page,
+                    c.metadata,
+                    1 - (e.embedding <=> $1::vector) as similarity_score
+                FROM embeddings e
+                JOIN document_chunks c ON e.chunk_id = c.id
+                WHERE e.embedding_model = $2
+                    AND 1 - (e.embedding <=> $1::vector) >= $3
+                ORDER BY e.embedding <=> $1::vector
+                LIMIT $4
+            """
+            
+            rows = await conn.fetch(query, query_embedding, embedding_model, similarity_threshold, limit)
+            return [dict(row) for row in rows]

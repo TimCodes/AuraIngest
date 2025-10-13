@@ -87,3 +87,46 @@ class ProcessingResult(BaseModel):
     status: str
     extracted_content: Dict[str, Any]
     metadata: Dict[str, Any]
+
+class DocumentChunk(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    document_id: UUID
+    chunk_index: int
+    content: str
+    content_hash: str
+    chunk_size: int
+    start_page: Optional[int] = None
+    end_page: Optional[int] = None
+    start_char: Optional[int] = None
+    end_char: Optional[int] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class Embedding(BaseModel):
+    id: UUID = Field(default_factory=uuid4)
+    chunk_id: UUID
+    embedding_model: str
+    embedding: List[float]
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class ChunkAndEmbedResponse(BaseModel):
+    document_id: UUID
+    total_chunks: int
+    embedding_model: str
+    embedding_dimension: int
+    status: str
+    message: str
+
+class SearchResult(BaseModel):
+    chunk_id: UUID
+    document_id: UUID
+    content: str
+    similarity_score: float
+    page_number: Optional[int] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+class SemanticSearchResponse(BaseModel):
+    query: str
+    results: List[SearchResult]
+    total_results: int
