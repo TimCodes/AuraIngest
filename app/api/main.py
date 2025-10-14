@@ -193,6 +193,11 @@ async def chunk_and_embed_document(document_id: UUID):
                 detail="No text content found for this document. Please process the document first."
             )
         
+        existing_chunks = await doc_repo.get_chunks_by_document(document_id)
+        if existing_chunks:
+            logger.info(f"Deleting {len(existing_chunks)} existing chunks for document {document_id}")
+            await doc_repo.delete_chunks_by_document(document_id)
+        
         full_text = "\n\n".join([item.get('content_text', '') for item in extracted_content if item.get('content_text')])
         
         chunks = chunking_service.chunk_text(full_text)

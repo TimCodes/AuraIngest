@@ -334,6 +334,17 @@ class DocumentRepository:
         
         return chunks
     
+    async def delete_chunks_by_document(self, document_id: UUID) -> None:
+        async with self.postgres.acquire() as conn:
+            await conn.execute(
+                "DELETE FROM embeddings WHERE chunk_id IN (SELECT id FROM document_chunks WHERE document_id = $1)",
+                document_id
+            )
+            await conn.execute(
+                "DELETE FROM document_chunks WHERE document_id = $1",
+                document_id
+            )
+    
     async def semantic_search(self, query_embedding: List[float], 
                              embedding_model: str,
                              limit: int = 5,
