@@ -241,7 +241,7 @@ async def chunk_and_embed_document(document_id: UUID):
 async def semantic_search(
     query: str,
     limit: int = 5,
-    similarity_threshold: float = 0.5
+    similarity_threshold: float = 0.3
 ):
     try:
         if not query or not query.strip():
