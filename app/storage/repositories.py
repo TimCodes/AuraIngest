@@ -352,6 +352,8 @@ class DocumentRepository:
         import json
         
         async with self.postgres.acquire() as conn:
+            vector_str = '[' + ','.join(str(x) for x in query_embedding) + ']'
+            
             query = """
                 SELECT 
                     e.chunk_id,
@@ -369,7 +371,7 @@ class DocumentRepository:
                 LIMIT $4
             """
             
-            rows = await conn.fetch(query, query_embedding, embedding_model, similarity_threshold, limit)
+            rows = await conn.fetch(query, vector_str, embedding_model, similarity_threshold, limit)
             results = []
             for row in rows:
                 result = dict(row)
