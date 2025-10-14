@@ -76,6 +76,6 @@ class ChunkingService:
         paragraphs = [p.strip() for p in text.split('\n\n') if p.strip()]
         
         for para in paragraphs:
-            doc.add_text(text=para)
+            doc.add_text(label="paragraph", text=para)
         
         return self.chunk_document(doc)
