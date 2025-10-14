@@ -301,25 +301,25 @@ class DocumentRepository:
         async with self.postgres.acquire() as conn:
             await conn.execute("SET enable_seqscan = OFF;")
             
-            embedding_data = {
-                "id": uuid4(),
-                "chunk_id": chunk_id,
-                "embedding_model": embedding_model,
-                "embedding": embedding_vector,
-                "metadata": json.dumps(metadata or {})
-            }
+            embedding_id = uuid4()
+            metadata_json = json.dumps(metadata or {})
             
-            columns = list(embedding_data.keys())
-            values = list(embedding_data.values())
-            placeholders = [f"${i+1}" for i in range(len(values))]
-            
-            query = f"""
-                INSERT INTO embeddings ({', '.join(columns)})
-                VALUES ({', '.join(placeholders)})
+            query = """
+                INSERT INTO embeddings (id, chunk_id, embedding_model, embedding, metadata)
+                VALUES ($1, $2, $3, $4::vector, $5)
                 RETURNING id
             """
             
-            result = await conn.fetchval(query, *values)
+            vector_str = '[' + ','.join(str(x) for x in embedding_vector) + ']'
+            
+            result = await conn.fetchval(
+                query, 
+                embedding_id,
+                chunk_id, 
+                embedding_model, 
+                vector_str,
+                metadata_json
+            )
             return result
     
     async def get_chunks_by_document(self, document_id: UUID) -> List[Dict[str, Any]]:
