@@ -130,3 +130,35 @@ class SemanticSearchResponse(BaseModel):
     query: str
     results: List[SearchResult]
     total_results: int
+
+
+class WebCrawlRequest(BaseModel):
+    url: str = Field(..., description="The URL to crawl")
+    wait_for_selector: Optional[str] = Field(None, description="CSS selector to wait for before scraping")
+    execute_js: Optional[str] = Field(None, description="JavaScript code to execute before scraping")
+    timeout: int = Field(30000, description="Timeout in milliseconds")
+
+
+class WebCrawlResponse(BaseModel):
+    success: bool
+    url: str
+    markdown: Optional[str] = None
+    html: Optional[str] = None
+    cleaned_html: Optional[str] = None
+    title: Optional[str] = None
+    error: Optional[str] = None
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+
+
+class MultiUrlCrawlRequest(BaseModel):
+    urls: List[str] = Field(..., description="List of URLs to crawl")
+    wait_for_selector: Optional[str] = Field(None, description="CSS selector to wait for before scraping")
+    execute_js: Optional[str] = Field(None, description="JavaScript code to execute before scraping")
+    timeout: int = Field(30000, description="Timeout in milliseconds")
+
+
+class MultiUrlCrawlResponse(BaseModel):
+    results: List[WebCrawlResponse]
+    total_urls: int
+    successful: int
+    failed: int

@@ -17,13 +17,14 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 │   │   └── text_cleaner.py # Text cleaning utilities
 │   ├── services/           # RAG services
 │   │   ├── chunking_service.py  # Document chunking with Docling
-│   │   └── embedding_service.py # Vector embeddings with sentence-transformers
+│   │   ├── embedding_service.py # Vector embeddings with sentence-transformers
+│   │   └── crawl_service.py     # Web page crawling with crawl4ai
 │   ├── storage/            # Data storage layer
 │   │   └── repositories.py # Repository pattern implementation
 │   ├── tasks/              # Background processing
 │   │   └── processor.py    # Document processing tasks
 │   ├── static/             # Static files
-│   │   └── index.html      # Test UI
+│   │   └── index.html      # Test UI with tabs for PDF and Web Crawler
 │   ├── config.py           # Configuration
 │   └── models.py           # Data models
 ├── database/
@@ -70,6 +71,8 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 - `GET /api/v1/results/{document_id}`: Get processing results
 - `POST /api/v1/chunk-and-embed/{document_id}`: Chunk and embed document for RAG
 - `GET /api/v1/search`: Semantic search across all documents
+- `POST /api/v1/crawl`: Crawl a single web page and extract content as markdown
+- `POST /api/v1/crawl/batch`: Crawl multiple web pages in parallel (max 10)
 - `GET /api/v1/health`: Health check
 - `GET /`: Test UI
 
@@ -84,11 +87,14 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 ✅ RAG-ready document storage with chunks and embeddings
 ✅ Semantic search API with cosine similarity matching
 ✅ FastAPI REST API with upload, processing, chunking, and search endpoints
-✅ Complete test UI for RAG pipeline testing:
-  - Upload and process PDF documents
-  - Trigger chunking and embedding generation
-  - Perform semantic search with visual results
-  - Display similarity scores and metadata
+✅ Web page crawling with crawl4ai:
+  - Crawl single or multiple URLs in parallel
+  - Extract content as clean markdown (LLM-friendly)
+  - JavaScript rendering support for dynamic pages
+  - Optional CSS selector waiting and custom JS execution
+✅ Complete test UI with tabbed interface:
+  - PDF Processing tab: Upload, process, chunk, embed, and search documents
+  - Web Crawler tab: Crawl web pages and view extracted markdown content
 
 ## Technologies Used
 - **FastAPI**: Web framework
@@ -96,10 +102,22 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 - **AsyncPG**: Async PostgreSQL client
 - **Docling**: Advanced PDF parsing and semantic chunking
 - **Sentence-Transformers**: Local embeddings generation (all-MiniLM-L6-v2, 384-dim)
+- **crawl4ai**: LLM-friendly web crawler with JavaScript rendering support
+- **Playwright**: Browser automation for web crawling
 - **Pillow**: Image processing
 - **Uvicorn**: ASGI server
 
 ## Recent Changes
+- **2025-11-25**: Added web page crawling feature with crawl4ai
+  - New crawl_service.py for web page crawling
+  - Crawl single URLs or multiple URLs in parallel
+  - Extract content as clean markdown (optimized for LLMs)
+  - JavaScript rendering support for dynamic web pages
+  - Optional CSS selector waiting and custom JS execution
+  - New API: POST /api/v1/crawl for single URL crawling
+  - New API: POST /api/v1/crawl/batch for batch crawling
+  - Updated UI with tabbed interface (PDF Processing / Web Crawler)
+
 - **2025-10-13**: Added RAG capabilities with chunking, embeddings, and semantic search
   - Enabled pgvector extension for vector similarity search
   - Implemented semantic chunking using Docling's HybridChunker (512 token chunks)

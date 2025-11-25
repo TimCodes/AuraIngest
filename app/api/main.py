@@ -12,13 +12,15 @@ from datetime import datetime
 
 from app.models import (
     UploadResponse, JobStatus, ProcessingResult,
-    ChunkAndEmbedResponse, SemanticSearchResponse, SearchResult
+    ChunkAndEmbedResponse, SemanticSearchResponse, SearchResult,
+    WebCrawlRequest, WebCrawlResponse, MultiUrlCrawlRequest, MultiUrlCrawlResponse
 )
 from app.storage.repositories import PostgresRepository, FileStorageRepository, InMemoryCache, DocumentRepository
 from app.tasks.processor import process_document
 from app.config import settings
 from app.services.chunking_service import ChunkingService
 from app.services.embedding_service import EmbeddingService
+from app.services.crawl_service import WebCrawlService
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -39,10 +41,11 @@ db_pool: asyncpg.Pool = None
 doc_repo: DocumentRepository = None
 chunking_service: ChunkingService = None
 embedding_service: EmbeddingService = None
+crawl_service: WebCrawlService = None
 
 @app.on_event("startup")
 async def startup_event():
-    global db_pool, doc_repo, chunking_service, embedding_service
+    global db_pool, doc_repo, chunking_service, embedding_service, crawl_service
     logger.info("Starting PDF Ingestion API")
     
     db_pool = await asyncpg.create_pool(settings.DATABASE_URL)
@@ -61,6 +64,7 @@ async def startup_event():
         model_name="sentence-transformers/all-MiniLM-L6-v2",
         batch_size=32
     )
+    crawl_service = WebCrawlService()
     
     logger.info("Database connection pool and services initialized")
 
@@ -280,6 +284,93 @@ async def semantic_search(
         logger.error(f"Error performing semantic search: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.post("/api/v1/crawl", response_model=WebCrawlResponse)
+async def crawl_webpage(request: WebCrawlRequest):
+    """Crawl a single web page and return markdown content."""
+    try:
+        if not request.url or not request.url.strip():
+            raise HTTPException(status_code=400, detail="URL cannot be empty")
+        
+        if not request.url.startswith(('http://', 'https://')):
+            raise HTTPException(status_code=400, detail="URL must start with http:// or https://")
+        
+        result = await crawl_service.crawl_url(
+            url=request.url,
+            wait_for_selector=request.wait_for_selector,
+            execute_js=request.execute_js,
+            timeout=request.timeout
+        )
+        
+        return WebCrawlResponse(
+            success=result["success"],
+            url=result["url"],
+            markdown=result.get("markdown"),
+            html=result.get("html"),
+            cleaned_html=result.get("cleaned_html"),
+            title=result.get("title"),
+            error=result.get("error"),
+            metadata=result.get("metadata", {})
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error crawling webpage: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/v1/crawl/batch", response_model=MultiUrlCrawlResponse)
+async def crawl_multiple_webpages(request: MultiUrlCrawlRequest):
+    """Crawl multiple web pages in parallel and return markdown content."""
+    try:
+        if not request.urls or len(request.urls) == 0:
+            raise HTTPException(status_code=400, detail="URLs list cannot be empty")
+        
+        if len(request.urls) > 10:
+            raise HTTPException(status_code=400, detail="Maximum 10 URLs allowed per batch request")
+        
+        for url in request.urls:
+            if not url.startswith(('http://', 'https://')):
+                raise HTTPException(status_code=400, detail=f"Invalid URL: {url}. Must start with http:// or https://")
+        
+        results = await crawl_service.crawl_multiple_urls(
+            urls=request.urls,
+            wait_for_selector=request.wait_for_selector,
+            execute_js=request.execute_js,
+            timeout=request.timeout
+        )
+        
+        crawl_responses = [
+            WebCrawlResponse(
+                success=r["success"],
+                url=r.get("url", ""),
+                markdown=r.get("markdown"),
+                html=r.get("html"),
+                cleaned_html=r.get("cleaned_html"),
+                title=r.get("title"),
+                error=r.get("error"),
+                metadata=r.get("metadata", {})
+            )
+            for r in results
+        ]
+        
+        successful = sum(1 for r in crawl_responses if r.success)
+        failed = len(crawl_responses) - successful
+        
+        return MultiUrlCrawlResponse(
+            results=crawl_responses,
+            total_urls=len(request.urls),
+            successful=successful,
+            failed=failed
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error crawling multiple webpages: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/v1/health")
 async def health_check():
     return {
@@ -287,7 +378,8 @@ async def health_check():
         "timestamp": datetime.utcnow().isoformat(),
         "services": {
             "api": "up",
-            "postgres": "up" if db_pool else "down"
+            "postgres": "up" if db_pool else "down",
+            "crawl": "up" if crawl_service else "down"
         }
     }
 

@@ -5,7 +5,7 @@ integrations = ["javascript_object_storage:1.0.0"]
 
 [nix]
 channel = "stable-25_05"
-packages = ["cargo", "freetype", "gumbo", "harfbuzz", "jbig2dec", "lcms2", "libiconv", "libimagequant", "libjpeg", "libjpeg_turbo", "libtiff", "libwebp", "libxcrypt", "mupdf", "openjpeg", "postgresql", "rustc", "swig", "tcl", "tk", "xcbuild", "zlib"]
+packages = ["cargo", "freetype", "gumbo", "harfbuzz", "jbig2dec", "lcms2", "libiconv", "libimagequant", "libjpeg", "libjpeg_turbo", "libtiff", "libwebp", "libxcrypt", "mupdf", "openjpeg", "postgresql", "rustc", "swig", "tcl", "tk", "xcbuild", "zlib", "chromium", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXrandr", "xorg.libXi", "xorg.libXtst", "nss", "nspr", "at-spi2-atk", "cups", "libdrm", "mesa", "pango", "cairo", "gdk-pixbuf", "glib", "dbus-glib", "gtk3", "alsa-lib", "libxkbcommon", "libgbm"]
 
 [workflows]
 runButton = "Project"
@@ -36,7 +36,7 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 35227
+localPort = 34789
 externalPort = 3003
 
 [[ports]]
