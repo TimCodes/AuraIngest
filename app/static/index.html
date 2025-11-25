@@ -331,41 +331,6 @@
             color: #666;
         }
         
-        .tab-container {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        
-        .tab {
-            padding: 10px 20px;
-            border: 2px solid #667eea;
-            border-radius: 8px;
-            background: white;
-            cursor: pointer;
-            transition: all 0.2s;
-            color: #667eea;
-            font-weight: 500;
-        }
-        
-        .tab:hover {
-            background: #f0f4ff;
-        }
-        
-        .tab.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-color: transparent;
-        }
-        
-        .tab-content {
-            display: none;
-        }
-        
-        .tab-content.active {
-            display: block;
-        }
-        
         .success-badge {
             display: inline-block;
             background: #28a745;
@@ -392,12 +357,7 @@
         <h1>PDF RAG System</h1>
         <p class="subtitle">Upload, parse, chunk, embed, search documents and crawl web pages</p>
         
-        <div class="tab-container">
-            <div class="tab active" onclick="switchTab('pdf')">PDF Processing</div>
-            <div class="tab" onclick="switchTab('crawl')">Web Crawler</div>
-        </div>
-        
-        <div id="pdfTab" class="tab-content active">
+        <div id="pdfTab">
             <div class="upload-area" id="uploadArea">
                 <div class="upload-icon">+</div>
                 <p>Click to select or drag and drop a PDF file here</p>
@@ -440,20 +400,18 @@
             </div>
         </div>
         
-        <div id="crawlTab" class="tab-content">
-            <div class="crawl-section">
-                <h2>Web Page Crawler</h2>
-                <p style="margin-bottom: 15px;">Crawl any web page and extract content as clean markdown (powered by crawl4ai)</p>
-                
-                <div class="crawl-input-group">
-                    <input type="text" id="crawlInput" class="crawl-input" placeholder="Enter URL (e.g., https://example.com)" />
-                    <button id="crawlBtn" class="crawl-btn">Crawl</button>
-                </div>
-                
-                <div id="crawlStatus" class="status"></div>
-                
-                <div id="crawlResults" class="crawl-results"></div>
+        <div class="crawl-section">
+            <h2>Web Page Crawler</h2>
+            <p style="margin-bottom: 15px;">Crawl any web page and extract content as clean markdown (powered by crawl4ai)</p>
+            
+            <div class="crawl-input-group">
+                <input type="text" id="crawlInput" class="crawl-input" placeholder="Enter URL (e.g., https://example.com)" />
+                <button id="crawlBtn" class="crawl-btn">Crawl</button>
             </div>
+            
+            <div id="crawlStatus" class="status"></div>
+            
+            <div id="crawlResults" class="crawl-results"></div>
         </div>
     </div>
     
@@ -481,19 +439,6 @@
         
         let selectedFile = null;
         let currentDocumentId = null;
-        
-        function switchTab(tabName) {
-            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-            
-            if (tabName === 'pdf') {
-                document.querySelector('.tab:first-child').classList.add('active');
-                document.getElementById('pdfTab').classList.add('active');
-            } else {
-                document.querySelector('.tab:last-child').classList.add('active');
-                document.getElementById('crawlTab').classList.add('active');
-            }
-        }
         
         uploadArea.addEventListener('click', () => fileInput.click());
         
