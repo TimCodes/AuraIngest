@@ -385,7 +385,10 @@ async def health_check():
 
 @app.get("/")
 async def read_root():
-    return FileResponse("app/static/index.html")
+    return FileResponse(
+        "app/static/index.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"}
+    )
 
 if __name__ == "__main__":
     import uvicorn
