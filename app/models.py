@@ -162,3 +162,9 @@ class MultiUrlCrawlResponse(BaseModel):
     total_urls: int
     successful: int
     failed: int
+
+
+class SaveCrawledContentRequest(BaseModel):
+    markdown_content: str = Field(..., description="The markdown content to save")
+    title: str = Field(..., description="Title/filename for the document")
+    source_url: str = Field(..., description="Original URL the content was crawled from")

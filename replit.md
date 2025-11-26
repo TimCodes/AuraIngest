@@ -74,6 +74,7 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - `GET /api/v1/search`: Semantic search across all documents
 - `POST /api/v1/crawl`: Crawl a single web page and extract content as markdown
 - `POST /api/v1/crawl/batch`: Crawl multiple web pages in parallel (max 10)
+- `POST /api/v1/crawl/save`: Save crawled markdown content as a document for RAG processing
 - `GET /api/v1/health`: Health check
 - `GET /`: Test UI
 
@@ -110,12 +111,15 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - **Uvicorn**: ASGI server
 
 ## Recent Changes
-- **2025-11-26**: Added Markdown file upload support
+- **2025-11-26**: Added Markdown file upload support and crawl-to-document feature
   - New markdown_parser.py for parsing Markdown files
   - Extracts text content, metadata (title, headings, links, code blocks)
   - Supports local image extraction from Markdown
   - Upload endpoint now accepts .md and .markdown files
   - Full RAG pipeline support for Markdown documents
+  - New "Save to Documents" button after crawling web pages
+  - Crawled content is saved as Markdown with source metadata
+  - New API: POST /api/v1/crawl/save to save crawled content as document
 
 - **2025-11-25**: Added web page crawling feature with crawl4ai
   - New crawl_service.py for web page crawling

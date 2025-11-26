@@ -13,7 +13,8 @@ from datetime import datetime
 from app.models import (
     UploadResponse, JobStatus, ProcessingResult,
     ChunkAndEmbedResponse, SemanticSearchResponse, SearchResult,
-    WebCrawlRequest, WebCrawlResponse, MultiUrlCrawlRequest, MultiUrlCrawlResponse
+    WebCrawlRequest, WebCrawlResponse, MultiUrlCrawlRequest, MultiUrlCrawlResponse,
+    SaveCrawledContentRequest
 )
 from app.storage.repositories import PostgresRepository, FileStorageRepository, InMemoryCache, DocumentRepository
 from app.tasks.processor import process_document
@@ -368,6 +369,64 @@ async def crawl_multiple_webpages(request: MultiUrlCrawlRequest):
         raise
     except Exception as e:
         logger.error(f"Error crawling multiple webpages: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/v1/crawl/save", response_model=UploadResponse)
+async def save_crawled_content(
+    request: SaveCrawledContentRequest,
+    background_tasks: BackgroundTasks = BackgroundTasks()
+):
+    """Save crawled markdown content as a document for processing."""
+    try:
+        if not request.markdown_content or not request.markdown_content.strip():
+            raise HTTPException(status_code=400, detail="Markdown content cannot be empty")
+        
+        safe_title = "".join(c for c in request.title if c.isalnum() or c in (' ', '-', '_')).strip()
+        if not safe_title:
+            safe_title = "crawled_content"
+        filename = f"{safe_title}.md"
+        
+        content_with_metadata = f"""---
+source_url: {request.source_url}
+title: {request.title}
+crawled_at: {datetime.utcnow().isoformat()}
+---
+
+{request.markdown_content}
+"""
+        
+        content_bytes = content_with_metadata.encode('utf-8')
+        
+        with tempfile.NamedTemporaryFile(delete=False, suffix='.md') as tmp_file:
+            async with aiofiles.open(tmp_file.name, 'wb') as f:
+                await f.write(content_bytes)
+            temp_path = tmp_file.name
+        
+        document_id = await doc_repo.store_document(
+            content_bytes,
+            filename,
+            'md',
+            None
+        )
+        
+        job_id = await doc_repo.create_job(document_id)
+        
+        background_tasks.add_task(process_document, job_id, temp_path, doc_repo)
+        
+        logger.info(f"Saved crawled content from {request.source_url} as document {document_id}")
+        
+        return UploadResponse(
+            document_id=document_id,
+            job_id=job_id,
+            status="queued",
+            message=f"Crawled content saved as '{filename}' and queued for processing"
+        )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error saving crawled content: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

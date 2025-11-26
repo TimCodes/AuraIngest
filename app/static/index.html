@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Ingestion System</title>
+    <title>Document Ingestion System</title>
     <style>
         * {
             margin: 0;
@@ -350,19 +350,34 @@
             font-size: 12px;
             font-weight: bold;
         }
+        
+        .save-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            margin-top: 15px;
+        }
+        
+        .save-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, #218838 0%, #1aa179 100%);
+        }
+        
+        .crawl-actions {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>PDF RAG System</h1>
-        <p class="subtitle">Upload, parse, chunk, embed, search documents and crawl web pages</p>
+        <h1>Document RAG System</h1>
+        <p class="subtitle">Upload PDF/Markdown, parse, chunk, embed, search documents and crawl web pages</p>
         
         <div id="pdfTab">
             <div class="upload-area" id="uploadArea">
                 <div class="upload-icon">+</div>
-                <p>Click to select or drag and drop a PDF file here</p>
-                <p style="font-size: 12px; color: #666; margin-top: 5px;">Maximum file size: 500MB</p>
-                <input type="file" id="fileInput" accept=".pdf">
+                <p>Click to select or drag and drop a file here</p>
+                <p style="font-size: 12px; color: #666; margin-top: 5px;">Supported: PDF, Markdown (.md) | Maximum: 500MB</p>
+                <input type="file" id="fileInput" accept=".pdf,.md,.markdown">
             </div>
             
             <div id="fileInfo" class="file-info" style="display: none;"></div>
@@ -439,6 +454,7 @@
         
         let selectedFile = null;
         let currentDocumentId = null;
+        let lastCrawlData = null;
         
         uploadArea.addEventListener('click', () => fileInput.click());
         
@@ -467,8 +483,10 @@
         });
         
         function handleFileSelect(file) {
-            if (!file.name.endsWith('.pdf')) {
-                showStatus('Only PDF files are supported', 'error');
+            const validExtensions = ['.pdf', '.md', '.markdown'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            if (!validExtensions.includes(fileExtension)) {
+                showStatus('Supported formats: PDF, Markdown (.md, .markdown)', 'error');
                 return;
             }
             
@@ -714,6 +732,7 @@
                 
                 if (data.success) {
                     showCrawlStatus('Crawl completed successfully!', 'success');
+                    lastCrawlData = data;
                     
                     const markdownPreview = data.markdown ? 
                         (data.markdown.length > 5000 ? data.markdown.substring(0, 5000) + '\n\n... [Content truncated for display]' : data.markdown) 
@@ -732,8 +751,14 @@
                             </div>
                             <h4 style="margin-top: 15px; margin-bottom: 10px;">Extracted Markdown Content:</h4>
                             <div class="markdown-content">${escapeHtml(markdownPreview)}</div>
+                            <div class="crawl-actions">
+                                <button id="saveCrawlBtn" class="save-btn">Save to Documents for RAG</button>
+                                <p style="font-size: 12px; color: #666; margin-top: 8px;">Save this content as a document to chunk, embed, and search</p>
+                            </div>
                         </div>
                     `;
+                    
+                    document.getElementById('saveCrawlBtn').addEventListener('click', () => saveCrawledContent(data));
                 } else {
                     showCrawlStatus('Crawl failed', 'error');
                     crawlResults.innerHTML = `
@@ -782,6 +807,50 @@
             crawlStatus.textContent = message;
             crawlStatus.className = `status ${type}`;
             crawlStatus.style.display = 'block';
+        }
+        
+        async function saveCrawledContent(crawlData) {
+            const saveBtn = document.getElementById('saveCrawlBtn');
+            if (!saveBtn) return;
+            
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+            showCrawlStatus('Saving crawled content as document...', 'processing');
+            
+            try {
+                const response = await fetch('/api/v1/crawl/save', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        markdown_content: crawlData.markdown,
+                        title: crawlData.title || 'Crawled Page',
+                        source_url: crawlData.url
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || 'Failed to save content');
+                }
+                
+                const data = await response.json();
+                currentDocumentId = data.document_id;
+                
+                showCrawlStatus('Content saved! Processing document...', 'success');
+                saveBtn.textContent = 'Saved!';
+                saveBtn.style.background = '#6c757d';
+                
+                checkJobStatus(data.job_id, data.document_id);
+                
+                ragSection.style.display = 'block';
+                
+            } catch (error) {
+                showCrawlStatus(`Error saving content: ${error.message}`, 'error');
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save to Documents for RAG';
+            }
         }
     </script>
 </body>
