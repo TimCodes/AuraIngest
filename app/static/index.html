@@ -377,6 +377,20 @@
             
             <div id="results" class="results"></div>
             
+            <div class="crawl-section">
+                <h2>Web Page Crawler</h2>
+                <p style="margin-bottom: 15px;">Crawl any web page and extract content as clean markdown (powered by crawl4ai)</p>
+                
+                <div class="crawl-input-group">
+                    <input type="text" id="crawlInput" class="crawl-input" placeholder="Enter URL (e.g., https://example.com)" />
+                    <button id="crawlBtn" class="crawl-btn">Crawl</button>
+                </div>
+                
+                <div id="crawlStatus" class="status"></div>
+                
+                <div id="crawlResults" class="crawl-results"></div>
+            </div>
+            
             <div id="ragSection" class="rag-section">
                 <h2>RAG Pipeline</h2>
                 <p style="margin-bottom: 15px;">Chunk the document and generate embeddings for semantic search</p>
@@ -398,20 +412,6 @@
                 </div>
                 <div id="searchResults" class="search-results"></div>
             </div>
-        </div>
-        
-        <div class="crawl-section">
-            <h2>Web Page Crawler</h2>
-            <p style="margin-bottom: 15px;">Crawl any web page and extract content as clean markdown (powered by crawl4ai)</p>
-            
-            <div class="crawl-input-group">
-                <input type="text" id="crawlInput" class="crawl-input" placeholder="Enter URL (e.g., https://example.com)" />
-                <button id="crawlBtn" class="crawl-btn">Crawl</button>
-            </div>
-            
-            <div id="crawlStatus" class="status"></div>
-            
-            <div id="crawlResults" class="crawl-results"></div>
         </div>
     </div>
     
