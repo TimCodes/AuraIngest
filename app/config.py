@@ -19,8 +19,10 @@ class Settings(BaseSettings):
     # Processing
     MAX_FILE_SIZE_MB: int = 500
     SUPPORTED_PDF_FORMATS: list = ['.pdf']
+    SUPPORTED_MARKDOWN_FORMATS: list = ['.md', '.markdown']
     SUPPORTED_DOC_FORMATS: list = ['.docx', '.txt']
     SUPPORTED_IMAGE_FORMATS: list = ['.jpg', '.jpeg', '.png', '.bmp']
+    SUPPORTED_UPLOAD_FORMATS: list = ['.pdf', '.md', '.markdown']
     
     # Processing parameters
     MIN_CHART_SIZE_PIXELS: int = 200

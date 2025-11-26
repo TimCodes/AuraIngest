@@ -82,10 +82,10 @@ async def upload_document(
 ):
     file_extension = Path(file.filename).suffix.lower()
     
-    if file_extension not in settings.SUPPORTED_PDF_FORMATS:
+    if file_extension not in settings.SUPPORTED_UPLOAD_FORMATS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file type: {file_extension}"
+            detail=f"Unsupported file type: {file_extension}. Supported formats: {', '.join(settings.SUPPORTED_UPLOAD_FORMATS)}"
         )
     
     try:

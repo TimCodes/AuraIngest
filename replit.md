@@ -1,7 +1,7 @@
-# PDF Ingestion and Parsing Application
+# Document Ingestion and Parsing Application
 
 ## Overview
-A Python-based application for ingesting, parsing, and processing PDF documents with a focus on data storage and extraction capabilities.
+A Python-based application for ingesting, parsing, and processing documents (PDF and Markdown) with a focus on data storage and extraction capabilities.
 
 ## Project Structure
 ```
@@ -11,6 +11,7 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 │   ├── parsers/            # Document parsers
 │   │   ├── base.py         # Abstract parser base
 │   │   ├── pdf_parser.py   # PDF parsing implementation
+│   │   ├── markdown_parser.py # Markdown parsing implementation
 │   │   └── factory.py      # Parser factory
 │   ├── preprocessing/      # Data preprocessing
 │   │   ├── pipeline.py     # Processing pipeline
@@ -66,7 +67,7 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 - `embeddings`: Stores vector embeddings with pgvector support
 
 ## API Endpoints
-- `POST /api/v1/upload`: Upload PDF for processing
+- `POST /api/v1/upload`: Upload document for processing (PDF, Markdown)
 - `GET /api/v1/status/{job_id}`: Check processing status
 - `GET /api/v1/results/{document_id}`: Get processing results
 - `POST /api/v1/chunk-and-embed/{document_id}`: Chunk and embed document for RAG
@@ -80,6 +81,7 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 ✅ PostgreSQL database with pgvector extension for vector similarity search
 ✅ Repository pattern for database and file storage operations
 ✅ PDF parser with text and image extraction using Docling (ML-powered document understanding)
+✅ Markdown parser with text extraction and metadata analysis
 ✅ Text cleaning preprocessing pipeline
 ✅ Async document processing with progress tracking
 ✅ Semantic chunking using Docling's HybridChunker
@@ -108,6 +110,13 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
 - **Uvicorn**: ASGI server
 
 ## Recent Changes
+- **2025-11-26**: Added Markdown file upload support
+  - New markdown_parser.py for parsing Markdown files
+  - Extracts text content, metadata (title, headings, links, code blocks)
+  - Supports local image extraction from Markdown
+  - Upload endpoint now accepts .md and .markdown files
+  - Full RAG pipeline support for Markdown documents
+
 - **2025-11-25**: Added web page crawling feature with crawl4ai
   - New crawl_service.py for web page crawling
   - Crawl single URLs or multiple URLs in parallel
@@ -134,10 +143,14 @@ A Python-based application for ingesting, parsing, and processing PDF documents 
   - Better handling of complex PDF layouts and structures
 
 ## RAG Workflow Example
-1. Upload PDF: `POST /api/v1/upload`
+1. Upload document (PDF or Markdown): `POST /api/v1/upload`
 2. Process document: Background task extracts text and images
 3. Chunk and embed: `POST /api/v1/chunk-and-embed/{document_id}`
 4. Search: `GET /api/v1/search?query=your question&limit=5`
+
+## Supported File Formats
+- **PDF** (.pdf) - ML-powered extraction with Docling
+- **Markdown** (.md, .markdown) - Native text extraction with metadata analysis
 
 ## Future Enhancements
 - Add LLM integration for complete RAG pipeline (question answering)

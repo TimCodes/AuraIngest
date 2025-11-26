@@ -24,7 +24,8 @@ The system follows a **clean layered architecture** with repository patterns, se
 ### Core Capabilities
 
 - **Document Upload & Storage**
-  - Accepts PDF uploads via REST API
+  - Accepts PDF and Markdown uploads via REST API
+  - Supported formats: `.pdf`, `.md`, `.markdown`
   - Deduplicates by SHA-256 file hash
   - Stores files in organized date-based directory structure
   - Maximum file size: 500MB
@@ -34,6 +35,12 @@ The system follows a **clean layered architecture** with repository patterns, se
   - Image extraction with bounding box detection
   - Metadata extraction (page count, author, creation date)
   - Background async processing with progress tracking (10% → 40% → 70% → 100%)
+
+- **Markdown Processing Pipeline**
+  - Native text extraction with UTF-8/Latin-1 encoding support
+  - Local image extraction from Markdown image references
+  - Rich metadata extraction (title, headings, links, code blocks, word count)
+  - Seamless integration with RAG pipeline
 
 - **RAG Workflow**
   - Semantic chunking with HybridChunker (512 token chunks)
@@ -52,7 +59,7 @@ The system follows a **clean layered architecture** with repository patterns, se
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/api/v1/upload` | POST | Upload PDF for processing |
+| `/api/v1/upload` | POST | Upload document for processing (PDF, Markdown) |
 | `/api/v1/status/{job_id}` | GET | Check processing job status |
 | `/api/v1/results/{document_id}` | GET | Retrieve extraction results |
 | `/api/v1/chunk-and-embed/{document_id}` | POST | Chunk and vectorize document |
@@ -440,6 +447,7 @@ The system follows a **clean layered architecture** with repository patterns, se
 │   ├── parsers/            # Document parsers
 │   │   ├── base.py         # Abstract parser base
 │   │   ├── pdf_parser.py   # PDF parsing implementation
+│   │   ├── markdown_parser.py # Markdown parsing implementation
 │   │   └── factory.py      # Parser factory
 │   ├── preprocessing/      # Data preprocessing
 │   │   ├── pipeline.py     # Processing pipeline
