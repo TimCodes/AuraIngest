@@ -10,6 +10,7 @@ class DocumentType(str, Enum):
     TXT = "txt"
     VIDEO = "video"
     IMAGE = "image"
+    MARKDOWN = "md"
 
 class ProcessingStatus(str, Enum):
     QUEUED = "queued"

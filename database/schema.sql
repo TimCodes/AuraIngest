@@ -4,7 +4,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- Enum types
-CREATE TYPE document_type AS ENUM ('pdf', 'docx', 'txt', 'video', 'image');
+CREATE TYPE document_type AS ENUM ('pdf', 'docx', 'txt', 'video', 'image', 'md');
 CREATE TYPE processing_status AS ENUM ('queued', 'processing', 'completed', 'failed', 'partial');
 CREATE TYPE extraction_type AS ENUM ('text', 'image', 'frame', 'ocr_text');
 

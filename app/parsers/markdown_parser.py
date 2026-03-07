@@ -51,7 +51,12 @@ class MarkdownParser(BaseParser):
                 if image_path.startswith(('http://', 'https://')):
                     continue
                 
-                full_path = self.file_path.parent / image_path
+                full_path = (self.file_path.parent / image_path).resolve()
+                base_dir = self.file_path.parent.resolve()
+                if not str(full_path).startswith(str(base_dir)):
+                    logger.warning(f"Blocked path traversal attempt: {image_path}")
+                    continue
+                
                 if full_path.exists():
                     try:
                         with open(full_path, 'rb') as img_file:
