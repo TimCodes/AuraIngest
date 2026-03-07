@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, UploadFile, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -26,26 +27,14 @@ from app.services.crawl_service import WebCrawlService
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="PDF Ingestion API", version="1.0.0")
-
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 db_pool: asyncpg.Pool = None
 doc_repo: DocumentRepository = None
 chunking_service: ChunkingService = None
 embedding_service: EmbeddingService = None
 crawl_service: WebCrawlService = None
 
-@app.on_event("startup")
-async def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     global db_pool, doc_repo, chunking_service, embedding_service, crawl_service
     logger.info("Starting PDF Ingestion API")
     
@@ -58,23 +47,53 @@ async def startup_event():
     doc_repo = DocumentRepository(postgres_repo, storage_repo, cache)
     
     chunking_service = ChunkingService(
-        embedding_model="sentence-transformers/all-MiniLM-L6-v2",
-        max_tokens=512
+        embedding_model=settings.EMBEDDING_MODEL,
+        max_tokens=settings.EMBEDDING_MAX_TOKENS
     )
     embedding_service = EmbeddingService(
-        model_name="sentence-transformers/all-MiniLM-L6-v2",
-        batch_size=32
+        model_name=settings.EMBEDDING_MODEL,
+        batch_size=settings.EMBEDDING_BATCH_SIZE
     )
     crawl_service = WebCrawlService()
     
+    async with db_pool.acquire() as conn:
+        row = await conn.fetchrow(
+            "SELECT format_type(a.atttypid, a.atttypmod) as col_type "
+            "FROM pg_attribute a JOIN pg_class c ON a.attrelid = c.oid "
+            "WHERE c.relname = 'embeddings' AND a.attname = 'embedding'"
+        )
+        if row:
+            db_vector_type = row['col_type']
+            model_dim = embedding_service.get_dimension()
+            expected_type = f"vector({model_dim})"
+            if db_vector_type != expected_type:
+                logger.error(
+                    f"Embedding dimension mismatch: database has {db_vector_type} "
+                    f"but model produces {expected_type}. "
+                    f"Run: ALTER TABLE embeddings ALTER COLUMN embedding TYPE vector({model_dim});"
+                )
+                raise RuntimeError(
+                    f"Embedding dimension mismatch: DB={db_vector_type}, model={expected_type}"
+                )
+            logger.info(f"Embedding dimension validated: {expected_type}")
+    
     logger.info("Database connection pool and services initialized")
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    global db_pool
+    yield
     logger.info("Shutting down PDF Ingestion API")
     if db_pool:
         await db_pool.close()
+
+app = FastAPI(title="PDF Ingestion API", version="1.0.0", lifespan=lifespan)
+
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.post("/api/v1/upload", response_model=UploadResponse)
 async def upload_document(

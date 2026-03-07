@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 class ChunkingService:
     def __init__(
         self,
-        embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
+        embedding_model: str = "BAAI/bge-m3",
         max_tokens: int = 512,
         merge_peers: bool = True
     ):

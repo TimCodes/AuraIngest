@@ -5,7 +5,7 @@ integrations = ["javascript_object_storage:1.0.0"]
 
 [nix]
 channel = "stable-25_05"
-packages = ["cargo", "freetype", "gumbo", "harfbuzz", "jbig2dec", "lcms2", "libiconv", "libimagequant", "libjpeg", "libjpeg_turbo", "libtiff", "libwebp", "libxcrypt", "mupdf", "openjpeg", "postgresql", "rustc", "swig", "tcl", "tk", "xcbuild", "zlib", "chromium", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXrandr", "xorg.libXi", "xorg.libXtst", "nss", "nspr", "at-spi2-atk", "cups", "libdrm", "mesa", "pango", "cairo", "gdk-pixbuf", "glib", "dbus-glib", "gtk3", "alsa-lib", "libxkbcommon", "libgbm"]
+packages = ["alsa-lib", "at-spi2-atk", "cairo", "cargo", "chromium", "cups", "dbus-glib", "freetype", "gdk-pixbuf", "glib", "gtk3", "gumbo", "harfbuzz", "jbig2dec", "lcms2", "libdrm", "libgbm", "libiconv", "libimagequant", "libjpeg", "libjpeg_turbo", "libtiff", "libwebp", "libxcrypt", "libxkbcommon", "mesa", "mupdf", "nspr", "nss", "openjpeg", "pango", "postgresql", "rustc", "swig", "tcl", "tk", "xcbuild", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXi", "xorg.libXrandr", "xorg.libXtst", "zlib"]
 
 [workflows]
 runButton = "Project"

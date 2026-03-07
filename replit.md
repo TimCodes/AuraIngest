@@ -30,6 +30,10 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 │   └── models.py           # Data models
 ├── database/
 │   └── schema.sql          # PostgreSQL schema
+├── docs/
+│   ├── APPLICATION_ANALYSIS.md
+│   ├── ARCHITECTURE_AND_DESIGN.md
+│   └── LIBRARY_COMPARISON_REPORT.md
 └── main.py                 # Application entry point
 ```
 
@@ -54,9 +58,9 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 6. Results stored and cached
 
 ### RAG Pipeline
-1. Chunk extracted text using Docling's HybridChunker
-2. Generate embeddings using sentence-transformers
-3. Store chunks and embeddings in PostgreSQL with pgvector
+1. Chunk extracted text using Docling's HybridChunker (512-token chunks aligned to BGE-M3 tokenizer)
+2. Generate embeddings using BGE-M3 (1024 dimensions, 8K token context window)
+3. Store chunks and embeddings in PostgreSQL with pgvector (HNSW index)
 4. Semantic search using cosine similarity
 
 ## Database Schema
@@ -64,7 +68,7 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - `processing_jobs`: Tracks processing job status
 - `extracted_content`: Stores extracted text and image references
 - `document_chunks`: Stores semantic chunks of documents
-- `embeddings`: Stores vector embeddings with pgvector support
+- `embeddings`: Stores vector embeddings with pgvector support (vector(1024), HNSW index)
 
 ## API Endpoints
 - `POST /api/v1/upload`: Upload document for processing (PDF, Markdown)
@@ -79,38 +83,57 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - `GET /`: Test UI
 
 ## Features Implemented
-✅ PostgreSQL database with pgvector extension for vector similarity search
-✅ Repository pattern for database and file storage operations
-✅ PDF parser with text and image extraction using Docling (ML-powered document understanding)
-✅ Markdown parser with text extraction and metadata analysis
-✅ Text cleaning preprocessing pipeline
-✅ Async document processing with progress tracking
-✅ Semantic chunking using Docling's HybridChunker
-✅ Vector embeddings using sentence-transformers (all-MiniLM-L6-v2)
-✅ RAG-ready document storage with chunks and embeddings
-✅ Semantic search API with cosine similarity matching
-✅ FastAPI REST API with upload, processing, chunking, and search endpoints
-✅ Web page crawling with crawl4ai:
+- PostgreSQL database with pgvector extension for vector similarity search
+- Repository pattern for database and file storage operations
+- PDF parser with text and image extraction using Docling (ML-powered document understanding)
+- Markdown parser with text extraction and metadata analysis
+- Text cleaning preprocessing pipeline
+- Async document processing with progress tracking
+- Semantic chunking using Docling's HybridChunker (512 token chunks)
+- Vector embeddings using BGE-M3 (1024-dim, 8K context window, 100+ languages)
+- RAG-ready document storage with chunks and embeddings
+- Semantic search API with cosine similarity matching (HNSW index)
+- FastAPI REST API with upload, processing, chunking, and search endpoints
+- Web page crawling with crawl4ai:
   - Crawl single or multiple URLs in parallel
   - Extract content as clean markdown (LLM-friendly)
   - JavaScript rendering support for dynamic pages
   - Optional CSS selector waiting and custom JS execution
-✅ Complete test UI with tabbed interface:
+- Complete test UI with tabbed interface:
   - PDF Processing tab: Upload, process, chunk, embed, and search documents
   - Web Crawler tab: Crawl web pages and view extracted markdown content
 
 ## Technologies Used
-- **FastAPI**: Web framework
-- **PostgreSQL with pgvector**: Vector database
-- **AsyncPG**: Async PostgreSQL client
-- **Docling**: Advanced PDF parsing and semantic chunking
-- **Sentence-Transformers**: Local embeddings generation (all-MiniLM-L6-v2, 384-dim)
-- **crawl4ai**: LLM-friendly web crawler with JavaScript rendering support
+- **FastAPI 0.135.1**: Web framework with lifespan-based startup/shutdown
+- **PostgreSQL with pgvector**: Vector database (HNSW index for cosine similarity)
+- **AsyncPG 0.31.0**: Async PostgreSQL client
+- **Docling 2.76.0**: Advanced PDF parsing and semantic chunking
+- **Sentence-Transformers 5.2.3**: Local embeddings generation
+- **BGE-M3**: Embedding model (1024-dim, 8K context, 100+ languages, dense+sparse capable)
+- **crawl4ai 0.8.0**: LLM-friendly web crawler with JavaScript rendering support
 - **Playwright**: Browser automation for web crawling
 - **Pillow**: Image processing
 - **Uvicorn**: ASGI server
 
+## Configuration (app/config.py)
+- `EMBEDDING_MODEL`: Embedding model name (default: "BAAI/bge-m3")
+- `EMBEDDING_DIMENSION`: Vector dimensions (default: 1024)
+- `EMBEDDING_MAX_TOKENS`: Max tokens per chunk (default: 512)
+- `EMBEDDING_BATCH_SIZE`: Batch size for embedding generation (default: 32)
+
 ## Recent Changes
+- **2026-03-07**: Major library upgrades and embedding model replacement
+  - Upgraded FastAPI 0.118.2 → 0.135.1 (replaced deprecated on_event with lifespan)
+  - Upgraded sentence-transformers 5.1.1 → 5.2.3
+  - Upgraded Docling 2.55.1 → 2.76.0 (adds PPTX/XLSX, VLM OCR support)
+  - Upgraded crawl4ai 0.7.7 → 0.8.0 (prefetch mode, crash recovery)
+  - Upgraded asyncpg 0.30.0 → 0.31.0
+  - **Replaced embedding model**: all-MiniLM-L6-v2 (384d, 256-token context) → BGE-M3 (1024d, 8K context)
+  - Fixed critical data loss: old model truncated 512-token chunks to 256 tokens
+  - Migrated database: vector(384) → vector(1024), IVFFLAT → HNSW index
+  - Centralized model config in app/config.py (EMBEDDING_MODEL, EMBEDDING_DIMENSION, etc.)
+  - Created docs/LIBRARY_COMPARISON_REPORT.md with detailed analysis
+
 - **2025-11-26**: Added Markdown file upload support and crawl-to-document feature
   - New markdown_parser.py for parsing Markdown files
   - Extracts text content, metadata (title, headings, links, code blocks)
@@ -134,7 +157,7 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - **2025-10-13**: Added RAG capabilities with chunking, embeddings, and semantic search
   - Enabled pgvector extension for vector similarity search
   - Implemented semantic chunking using Docling's HybridChunker (512 token chunks)
-  - Added vector embeddings using sentence-transformers (all-MiniLM-L6-v2)
+  - Added vector embeddings using sentence-transformers
   - Created chunk and embedding storage with PostgreSQL pgvector
   - Added semantic search endpoint with cosine similarity
   - New API: POST /api/v1/chunk-and-embed/{document_id}
@@ -158,12 +181,13 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 
 ## Future Enhancements
 - Add LLM integration for complete RAG pipeline (question answering)
-- Implement hybrid search (vector + keyword matching)
+- Implement hybrid search (BGE-M3 sparse + dense vectors)
 - Add re-ranking for better search results
 - Leverage Docling's VLM pipeline for visual language model capabilities
 - Add table extraction using Docling's table detection
-- Implement OCR with Docling's EasyOCR integration
-- Add support for DOCX, PowerPoint, and other formats
+- Implement OCR with Docling's EasyOCR/VLM OCR integration
+- Add support for DOCX, PowerPoint (PPTX), and other formats (Docling 2.76 supports these)
+- Consider pgvectorscale for higher throughput at scale
 - Implement Celery for distributed processing
 - Add Redis for proper caching and job queue
 - Integrate Replit Object Storage for scalable file storage

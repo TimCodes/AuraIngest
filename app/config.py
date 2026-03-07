@@ -24,7 +24,11 @@ class Settings(BaseSettings):
     SUPPORTED_IMAGE_FORMATS: list = ['.jpg', '.jpeg', '.png', '.bmp']
     SUPPORTED_UPLOAD_FORMATS: list = ['.pdf', '.md', '.markdown']
     
-    # Processing parameters
+    EMBEDDING_MODEL: str = "BAAI/bge-m3"
+    EMBEDDING_DIMENSION: int = 1024
+    EMBEDDING_MAX_TOKENS: int = 512
+    EMBEDDING_BATCH_SIZE: int = 32
+
     MIN_CHART_SIZE_PIXELS: int = 200
     CHART_DETECTION_CONFIDENCE: float = 0.7
     
