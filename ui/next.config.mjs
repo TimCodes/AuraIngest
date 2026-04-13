@@ -6,7 +6,7 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  allowedDevOrigins: ['*'],
+  allowedDevOrigins: ['76972c11-d809-4a98-9336-f7969aaeb726-00-2e1n4fk6wpmve.janeway.replit.dev'],
   async rewrites() {
     return [
       {
