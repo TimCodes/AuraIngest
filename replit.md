@@ -25,9 +25,25 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 │   ├── tasks/              # Background processing
 │   │   └── processor.py    # Document processing tasks
 │   ├── static/             # Static files
-│   │   └── index.html      # Test UI with tabs for PDF and Web Crawler
+│   │   └── index.html      # Legacy test UI
 │   ├── config.py           # Configuration
 │   └── models.py           # Data models
+├── ui/                      # Next.js React frontend
+│   ├── app/                 # Next.js App Router pages
+│   │   ├── layout.tsx       # Root layout
+│   │   ├── page.tsx         # Main RAG Manager page
+│   │   └── globals.css      # Global styles (dark theme)
+│   ├── components/          # React components
+│   │   ├── ui/              # Shadcn-style UI primitives
+│   │   ├── document-list.tsx    # Document list with search/filter
+│   │   ├── document-upload.tsx  # File upload with drag-and-drop
+│   │   └── url-crawler.tsx      # URL crawl form
+│   ├── lib/
+│   │   ├── api.ts           # API client for FastAPI backend
+│   │   └── utils.ts         # Utility functions (cn)
+│   ├── next.config.mjs      # Next.js config with API proxy
+│   ├── package.json         # Node.js dependencies
+│   └── tsconfig.json        # TypeScript config
 ├── database/
 │   └── schema.sql          # PostgreSQL schema
 ├── docs/
@@ -71,6 +87,8 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - `embeddings`: Stores vector embeddings with pgvector support (vector(1024), HNSW index)
 
 ## API Endpoints
+- `GET /api/v1/documents`: List all documents with processing status
+- `DELETE /api/v1/documents/{document_id}`: Delete a document
 - `POST /api/v1/upload`: Upload document for processing (PDF, Markdown)
 - `GET /api/v1/status/{job_id}`: Check processing status
 - `GET /api/v1/results/{document_id}`: Get processing results
@@ -80,7 +98,11 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - `POST /api/v1/crawl/batch`: Crawl multiple web pages in parallel (max 10)
 - `POST /api/v1/crawl/save`: Save crawled markdown content as a document for RAG processing
 - `GET /api/v1/health`: Health check
-- `GET /`: Test UI
+
+## Running
+- **Backend API**: Python FastAPI on port 8000 (`python main.py`)
+- **Frontend UI**: Next.js on port 5000 (`cd ui && npm run dev`)
+- The UI proxies API requests from `/api/*` to `http://localhost:8000/api/*` via Next.js rewrites
 
 ## Features Implemented
 - PostgreSQL database with pgvector extension for vector similarity search
@@ -122,6 +144,18 @@ A Python-based application for ingesting, parsing, and processing documents (PDF
 - `EMBEDDING_BATCH_SIZE`: Batch size for embedding generation (default: 32)
 
 ## Recent Changes
+- **2026-04-13**: Added Next.js React frontend UI
+  - Created `ui/` directory with Next.js 16 + React 19 + Tailwind CSS 4
+  - Dark theme matching RAG Manager design (green accents, dark backgrounds)
+  - Document list view with real-time API data, search, status indicators
+  - File upload with drag-and-drop support
+  - URL crawling form with multi-URL support
+  - Chunk & Embed action available per document
+  - API client (`ui/lib/api.ts`) connecting to all backend endpoints
+  - Next.js rewrites proxy API calls to FastAPI backend
+  - Added `GET /api/v1/documents` and `DELETE /api/v1/documents/{id}` API endpoints
+  - Backend moved from port 5000 to port 8000; UI serves on port 5000
+
 - **2026-03-07**: Major library upgrades and embedding model replacement
   - Upgraded FastAPI 0.118.2 → 0.135.1 (replaced deprecated on_event with lifespan)
   - Upgraded sentence-transformers 5.1.1 → 5.2.3

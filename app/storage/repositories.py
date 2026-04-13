@@ -200,6 +200,18 @@ class DocumentRepository:
     
     async def get_document(self, doc_id: UUID) -> Optional[Dict[str, Any]]:
         return await self.postgres.get("documents", doc_id)
+
+    async def list_documents(self) -> List[Dict[str, Any]]:
+        query = "SELECT * FROM documents ORDER BY created_at DESC"
+        async with self.postgres.acquire() as conn:
+            rows = await conn.fetch(query)
+            return [dict(row) for row in rows]
+
+    async def delete_document(self, doc_id: UUID) -> bool:
+        doc = await self.get_document(doc_id)
+        if not doc:
+            return False
+        return await self.postgres.delete("documents", doc_id)
     
     async def get_document_file(self, doc_id: UUID) -> Optional[bytes]:
         doc = await self.get_document(doc_id)

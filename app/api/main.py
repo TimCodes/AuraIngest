@@ -449,6 +449,45 @@ crawled_at: {datetime.utcnow().isoformat()}
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.get("/api/v1/documents")
+async def list_documents():
+    try:
+        documents = await doc_repo.list_documents()
+        result = []
+        for doc in documents:
+            jobs_query = "SELECT * FROM processing_jobs WHERE document_id = $1 ORDER BY created_at DESC LIMIT 1"
+            async with db_pool.acquire() as conn:
+                job = await conn.fetchrow(jobs_query, doc['id'])
+            status = "completed"
+            if job:
+                status = job['status']
+            result.append({
+                "id": str(doc['id']),
+                "original_filename": doc['original_filename'],
+                "file_type": doc['file_type'],
+                "file_size_bytes": doc['file_size_bytes'],
+                "created_at": doc['created_at'].isoformat() if doc.get('created_at') else None,
+                "status": status,
+                "metadata": doc.get('metadata', {}),
+            })
+        return {"documents": result, "total": len(result)}
+    except Exception as e:
+        logger.error(f"Error listing documents: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/v1/documents/{document_id}")
+async def delete_document(document_id: UUID):
+    try:
+        deleted = await doc_repo.delete_document(document_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Document not found")
+        return {"message": "Document deleted successfully", "document_id": str(document_id)}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting document: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @app.get("/api/v1/health")
 async def health_check():
     return {
